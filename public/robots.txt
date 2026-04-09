@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# Bloquer les routes API et admin
+Disallow: /api/
+Disallow: /admin/
+Disallow: /_next/
+
+# Sitemap
+Sitemap: https://monxv.fr/sitemap.xml
+
+# Crawl-delay pour les bots lents
+User-agent: AhrefsBot
+Crawl-delay: 10
+
+User-agent: SemrushBot
+Crawl-delay: 10

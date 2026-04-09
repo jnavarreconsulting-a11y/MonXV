@@ -1,0 +1,33 @@
+
+> monxv@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.1 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.0.0.2:3000
+- Environments: .env
+✓ Ready in 552ms
+
+ GET /joueurs 200 in 5.0s (next.js: 1992ms, application-code: 3.0s)
+ GET /joueurs?page=2 200 in 5.0s (next.js: 1604ms, application-code: 3.4s)
+ GET /classement/top-14?season=2021-22&round=7 200 in 5.0s (next.js: 3.1s, application-code: 1851ms)
+ HEAD /joueurs 200 in 364ms (next.js: 7ms, application-code: 357ms)
+ GET /joueurs 200 in 960ms (next.js: 11ms, application-code: 949ms)
+ GET /joueurs 200 in 1041ms (next.js: 13ms, application-code: 1029ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 2.6s (next.js: 1506ms, application-code: 1073ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 499ms (next.js: 9ms, application-code: 490ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 2.8s (next.js: 11ms, application-code: 2.8s)
+ GET /joueurs 200 in 1517ms (next.js: 399ms, application-code: 1118ms)
+ GET /classement/top-14?season=2021-22&round=7 200 in 1846ms (next.js: 318ms, application-code: 1529ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 2.3s (next.js: 61ms, application-code: 2.2s)
+✓ Compiled in 1ms
+ GET /joueur/esteban-abadie 404 in 983ms (next.js: 17ms, application-code: 966ms)
+ GET /joueurs 200 in 1041ms (next.js: 23ms, application-code: 1018ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 1463ms (next.js: 27ms, application-code: 1436ms)
+ GET /joueurs 200 in 861ms (next.js: 19ms, application-code: 842ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 1158ms (next.js: 18ms, application-code: 1139ms)
+ GET /joueurs 200 in 1026ms (next.js: 27ms, application-code: 999ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 1837ms (next.js: 28ms, application-code: 1809ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 1203ms (next.js: 29ms, application-code: 1174ms)
+ GET /joueurs?q=Abadie 200 in 435ms (next.js: 15ms, application-code: 419ms)
+ GET /joueur/esteban-abadie-1a3f61aa 200 in 1518ms (next.js: 12ms, application-code: 1506ms)

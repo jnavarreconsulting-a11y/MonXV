@@ -24,6 +24,10 @@
 .DS_Store
 *.pem
 
+# import runs
+import-run.log
+import-final.log
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -39,3 +43,5 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma

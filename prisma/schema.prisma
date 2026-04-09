@@ -1,0 +1,377 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PlayerPosition {
+  loosehead_prop
+  hooker
+  tighthead_prop
+  lock
+  blindside_flanker
+  openside_flanker
+  number_eight
+  scrum_half
+  fly_half
+  left_wing
+  inside_centre
+  outside_centre
+  right_wing
+  fullback
+}
+
+enum MatchStatus {
+  scheduled
+  live
+  half_time
+  completed
+  postponed
+  cancelled
+}
+
+enum CompetitionType {
+  league
+  cup
+  international
+  friendly
+}
+
+enum SeasonStatus {
+  upcoming
+  in_progress
+  completed
+}
+
+enum ContractStatus {
+  active
+  loan
+  ended
+}
+
+enum EventType {
+  try_scored
+  conversion
+  penalty
+  drop_goal
+  yellow_card
+  red_card
+  substitution
+  penalty_try
+}
+
+model Competition {
+  id            String          @id @default(uuid())
+  slug          String          @unique
+  name          String
+  shortName     String?         @map("short_name")
+  type          CompetitionType
+  country       String?         @db.Char(2)
+  region        String?
+  governingBody String?         @map("governing_body")
+  logoUrl       String?         @map("logo_url")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  seasons       Season[]
+  matches       Match[]
+  @@map("competitions")
+}
+
+model Season {
+  id            String       @id @default(uuid())
+  competitionId String       @map("competition_id")
+  name          String
+  startDate     DateTime     @map("start_date") @db.Date
+  endDate       DateTime?    @map("end_date") @db.Date
+  status        SeasonStatus @default(upcoming)
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  competition   Competition  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  matches       Match[]
+  standings     Standing[]
+  seasonTeams   SeasonTeam[]
+  @@unique([competitionId, name])
+  @@map("seasons")
+}
+
+model Venue {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  city      String?
+  country   String?  @db.Char(2)
+  capacity  Int?
+  surface   String?  // grass, artificial
+  createdAt DateTime @default(now()) @map("created_at")
+  matches   Match[]
+  @@map("venues")
+}
+
+model Referee {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  firstName   String   @map("first_name")
+  lastName    String   @map("last_name")
+  nationality String?  @db.Char(2)
+  createdAt   DateTime @default(now()) @map("created_at")
+  matches     Match[]
+  @@map("referees")
+}
+
+model Team {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  name            String
+  shortName       String?  @map("short_name")
+  abbreviation    String?  @db.Char(3)
+  country         String   @db.Char(2)
+  city            String?
+  foundedYear     Int?     @map("founded_year")
+  logoUrl         String?  @map("logo_url")
+  primaryColor    String?  @map("primary_color") @db.Char(7)
+  secondaryColor  String?  @map("secondary_color") @db.Char(7)
+  stadiumName     String?  @map("stadium_name")
+  stadiumCapacity Int?     @map("stadium_capacity")
+  website         String?
+  externalId      String?  @map("external_id")  // rugbypy team_id
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  contracts       PlayerContract[]
+  homeMatches     Match[]  @relation("HomeTeam")
+  awayMatches     Match[]  @relation("AwayTeam")
+  standings       Standing[]
+  seasonTeams     SeasonTeam[]
+  matchEvents     MatchEvent[]
+  playerMatchStats PlayerMatchStat[]
+  teamMatchStats  TeamMatchStat[]
+  @@map("teams")
+}
+
+model Player {
+  id           String          @id @default(uuid())
+  slug         String          @unique
+  firstName    String          @map("first_name")
+  lastName     String          @map("last_name")
+  fullName     String?         @map("full_name")  // pour la recherche
+  dateOfBirth  DateTime?       @map("date_of_birth") @db.Date
+  nationality  String?         @db.Char(2)
+  position     PlayerPosition?
+  heightCm     Int?            @map("height_cm")
+  weightKg     Int?            @map("weight_kg")
+  photoUrl     String?         @map("photo_url")
+  bio          String?
+  retired      Boolean         @default(false)
+  retiredYear  Int?            @map("retired_year")
+  externalId   String?         @map("external_id")  // rugbypy player_id
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  contracts    PlayerContract[]
+  matchEvents  MatchEvent[]
+  playerMatchStats PlayerMatchStat[]
+  @@index([fullName])
+  @@map("players")
+}
+
+model PlayerContract {
+  id           String          @id @default(uuid())
+  playerId     String          @map("player_id")
+  teamId       String          @map("team_id")
+  jerseyNumber Int?            @map("jersey_number")
+  position     PlayerPosition?
+  startDate    DateTime        @map("start_date") @db.Date
+  endDate      DateTime?       @map("end_date") @db.Date
+  status       ContractStatus  @default(active)
+  isCaptain    Boolean         @default(false) @map("is_captain")
+  matches      Int             @default(0)
+  tries        Int             @default(0)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  player       Player          @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  team         Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  @@index([playerId])
+  @@index([teamId])
+  @@map("player_contracts")
+}
+
+model Match {
+  id            String      @id @default(uuid())
+  seasonId      String      @map("season_id")
+  competitionId String      @map("competition_id")
+  homeTeamId    String      @map("home_team_id")
+  awayTeamId    String      @map("away_team_id")
+  venueId       String?     @map("venue_id")
+  refereeId     String?     @map("referee_id")
+  homeScore     Int?        @map("home_score")
+  awayScore     Int?        @map("away_score")
+  status        MatchStatus @default(scheduled)
+  kickoffAt     DateTime    @map("kickoff_at")
+  minute        Int?
+  venue         String?     // legacy text, préférer venueId
+  city          String?
+  country       String?
+  round         Int?
+  roundLabel    String?     @map("round_label")
+  attendance    Int?
+  neutral       Boolean     @default(false)
+  worldCup      Boolean     @default(false) @map("world_cup")
+  broadcast     String[]
+  externalId    String?     @map("external_id")  // rugbypy match_id
+  source        String?     // "rugbypy" | "transientlunatic" | "kaggle"
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  season        Season      @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  homeTeam      Team        @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam      Team        @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  venueRel      Venue?      @relation(fields: [venueId], references: [id])
+  referee       Referee?    @relation(fields: [refereeId], references: [id])
+  events        MatchEvent[]
+  playerMatchStats PlayerMatchStat[]
+  teamMatchStats   TeamMatchStat[]
+  @@index([seasonId])
+  @@index([competitionId])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+  @@index([kickoffAt(sort: Desc)])
+  @@index([status])
+  @@index([externalId])
+  @@map("matches")
+}
+
+model MatchEvent {
+  id        String    @id @default(uuid())
+  matchId   String    @map("match_id")
+  playerId  String?   @map("player_id")
+  teamId    String    @map("team_id")
+  type      EventType
+  minute    Int
+  extraTime Boolean   @default(false) @map("extra_time")
+  points    Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at")
+  match     Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player    Player?   @relation(fields: [playerId], references: [id])
+  team      Team      @relation(fields: [teamId], references: [id])
+  @@index([matchId])
+  @@index([playerId])
+  @@map("match_events")
+}
+
+model PlayerMatchStat {
+  id              String          @id @default(uuid())
+  matchId         String          @map("match_id")
+  playerId        String          @map("player_id")
+  teamId          String          @map("team_id")
+  jerseyNumber    Int?            @map("jersey_number")
+  position        PlayerPosition?
+  minutesPlayed   Int             @default(0) @map("minutes_played")
+  started         Boolean         @default(false)
+  // Scoring
+  tries           Int             @default(0)
+  conversions     Int             @default(0)
+  penaltiesKicked Int             @default(0) @map("penalties_kicked")
+  dropGoals       Int             @default(0) @map("drop_goals")
+  points          Int             @default(0)
+  // Attack (rugbypy)
+  carries         Int             @default(0)
+  metresCarried   Int             @default(0) @map("metres_carried")
+  lineBreaks      Int             @default(0) @map("line_breaks")
+  offloads        Int             @default(0)
+  runs            Int             @default(0)
+  passes          Int             @default(0)
+  // Defence (rugbypy)
+  tackles         Int             @default(0)
+  missedTackles   Int             @default(0) @map("missed_tackles")
+  turnovers       Int             @default(0)
+  rucksWon        Int             @default(0) @map("rucks_won")
+  // Discipline (transientlunatic + rugbypy)
+  yellowCards     Int             @default(0) @map("yellow_cards")
+  redCards        Int             @default(0) @map("red_cards")
+  penaltiesWon    Int             @default(0) @map("penalties_won")
+  // Substitution (transientlunatic)
+  subOn           Int?            @map("sub_on")   // minute d'entrée
+  subOff          Int?            @map("sub_off")  // minute de sortie
+  // Fan data
+  fanRating       Decimal?        @map("fan_rating") @db.Decimal(3, 1)
+  ratingCount     Int             @default(0) @map("rating_count")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  match           Match           @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  player          Player          @relation(fields: [playerId], references: [id])
+  team            Team            @relation(fields: [teamId], references: [id])
+  @@unique([matchId, playerId])
+  @@index([matchId])
+  @@index([playerId])
+  @@map("player_match_stats")
+}
+
+// Stats par équipe par match (données rugbypy)
+model TeamMatchStat {
+  id                String   @id @default(uuid())
+  matchId           String   @map("match_id")
+  teamId            String   @map("team_id")
+  // Attack
+  carries           Int      @default(0)
+  metresCarried     Int      @default(0) @map("metres_carried")
+  lineBreaks        Int      @default(0) @map("line_breaks")
+  offloads          Int      @default(0)
+  tries             Int      @default(0)
+  // Kicking
+  conversions       Int      @default(0)
+  penaltiesKicked   Int      @default(0) @map("penalties_kicked")
+  dropGoals         Int      @default(0) @map("drop_goals")
+  // Defence
+  tackles           Int      @default(0)
+  missedTackles     Int      @default(0) @map("missed_tackles")
+  turnovers         Int      @default(0)
+  // Set piece
+  scrumWon          Int      @default(0) @map("scrum_won")
+  scrumTotal        Int      @default(0) @map("scrum_total")
+  lineoutWon        Int      @default(0) @map("lineout_won")
+  lineoutTotal      Int      @default(0) @map("lineout_total")
+  // Territory & possession
+  territoryPct      Decimal? @map("territory_pct") @db.Decimal(5, 2)
+  possessionPct     Decimal? @map("possession_pct") @db.Decimal(5, 2)
+  // Discipline
+  penalties         Int      @default(0)
+  yellowCards       Int      @default(0) @map("yellow_cards")
+  redCards          Int      @default(0) @map("red_cards")
+  createdAt         DateTime @default(now()) @map("created_at")
+  match             Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  team              Team     @relation(fields: [teamId], references: [id])
+  @@unique([matchId, teamId])
+  @@index([matchId])
+  @@map("team_match_stats")
+}
+
+model Standing {
+  id            String   @id @default(uuid())
+  seasonId      String   @map("season_id")
+  teamId        String   @map("team_id")
+  position      Int?
+  played        Int      @default(0)
+  won           Int      @default(0)
+  drawn         Int      @default(0)
+  lost          Int      @default(0)
+  pointsFor     Int      @default(0) @map("points_for")
+  pointsAgainst Int      @default(0) @map("points_against")
+  triesFor      Int      @default(0) @map("tries_for")
+  bonusWin      Int      @default(0) @map("bonus_win")
+  bonusLoss     Int      @default(0) @map("bonus_loss")
+  totalPoints   Int      @default(0) @map("total_points")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  season        Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  team          Team     @relation(fields: [teamId], references: [id])
+  @@unique([seasonId, teamId])
+  @@index([seasonId, position])
+  @@map("standings")
+}
+
+model SeasonTeam {
+  seasonId String @map("season_id")
+  teamId   String @map("team_id")
+  season   Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  team     Team   @relation(fields: [teamId], references: [id])
+  @@id([seasonId, teamId])
+  @@map("season_teams")
+}
